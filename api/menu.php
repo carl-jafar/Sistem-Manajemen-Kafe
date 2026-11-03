@@ -10,7 +10,6 @@ function menuPrepare($connection, $sql)
     if (!$stmt) {
         sendResponse(false, "Gagal menyiapkan query", null, 500);
     }
-
     return $stmt;
 }
 
@@ -27,7 +26,6 @@ function menuStatementResult($stmt)
     if (!$result) {
         sendResponse(false, "Gagal membaca hasil query", null, 500);
     }
-
     return $result;
 }
 
@@ -37,7 +35,6 @@ function menuReadJson()
     if (json_last_error() !== JSON_ERROR_NONE || !is_array($payload)) {
         sendResponse(false, "Payload JSON tidak valid", null, 400);
     }
-
     return $payload;
 }
 
@@ -55,8 +52,7 @@ function menuValidateFields($payload, $fields)
     if (!is_numeric($payload["harga"]) || (float) $payload["harga"] < 0) {
         sendResponse(false, "harga harus berupa angka yang valid", null, 400);
     }
-    if (filter_var($payload["kategori_id"], FILTER_VALIDATE_INT) === false
-        || (int) $payload["kategori_id"] < 1) {
+    if (filter_var($payload["kategori_id"], FILTER_VALIDATE_INT) === false || (int) $payload["kategori_id"] < 1) {
         sendResponse(false, "kategori_id harus berupa bilangan bulat positif", null, 400);
     }
 }
@@ -67,7 +63,6 @@ function menuValidateId($value)
     if ($id === false || $id < 1) {
         sendResponse(false, "ID menu tidak valid", null, 400);
     }
-
     return $id;
 }
 
@@ -153,7 +148,7 @@ switch ($method) {
             if ($page === false || $page < 1 || $limit === false || $limit < 1) {
                 sendResponse(false, "Parameter page dan limit harus berupa bilangan bulat positif", null, 400);
             }
-            if ($page - 1 > intdiv(PHP_INT_MAX, $limit)) {
+            if (($page - 1) > intdiv(PHP_INT_MAX, $limit)) {
                 sendResponse(false, "Kombinasi page dan limit terlalu besar", null, 400);
             }
 
@@ -185,12 +180,13 @@ switch ($method) {
         }
         mysqli_stmt_close($stmt);
         sendResponse(true, "Data menu berhasil diambil", $data, 200);
+        break;
 
     case "POST":
         $payload = menuReadJson();
         menuValidateFields($payload, array("nama_produk", "harga", "kategori_id"));
         $namaProduk = trim($payload["nama_produk"]);
-        $harga = (float) $payload["harga"];
+        $harga = (int) $payload["harga"];
         $kategoriId = (int) $payload["kategori_id"];
         $gambar = isset($payload["gambar"]) && $payload["gambar"] !== ""
             ? $payload["gambar"]
@@ -206,13 +202,14 @@ switch ($method) {
             "INSERT INTO produk (nama_produk, harga, gambar, kategori_id)
              VALUES (?, ?, ?, ?)"
         );
-        if (!mysqli_stmt_bind_param($stmt, "sdsi", $namaProduk, $harga, $gambar, $kategoriId)) {
+        if (!mysqli_stmt_bind_param($stmt, "sisi", $namaProduk, $harga, $gambar, $kategoriId)) {
             sendResponse(false, "Gagal menyiapkan parameter query", null, 500);
         }
         menuExecute($stmt);
         $id = mysqli_insert_id($koneksi);
         mysqli_stmt_close($stmt);
         sendResponse(true, "Menu berhasil ditambahkan", array("id" => $id), 201);
+        break;
 
     case "PUT":
         if (!isset($_GET["id"])) {
@@ -224,7 +221,7 @@ switch ($method) {
         $payload = menuReadJson();
         menuValidateFields($payload, array("nama_produk", "harga", "kategori_id"));
         $namaProduk = trim($payload["nama_produk"]);
-        $harga = (float) $payload["harga"];
+        $harga = (int) $payload["harga"];
         $kategoriId = (int) $payload["kategori_id"];
         menuCheckCategory($koneksi, $kategoriId);
 
@@ -234,12 +231,13 @@ switch ($method) {
              SET nama_produk = ?, harga = ?, kategori_id = ?
              WHERE id = ?"
         );
-        if (!mysqli_stmt_bind_param($stmt, "sdii", $namaProduk, $harga, $kategoriId, $id)) {
+        if (!mysqli_stmt_bind_param($stmt, "siii", $namaProduk, $harga, $kategoriId, $id)) {
             sendResponse(false, "Gagal menyiapkan parameter query", null, 500);
         }
         menuExecute($stmt);
         mysqli_stmt_close($stmt);
         sendResponse(true, "Menu berhasil diperbarui", array("id" => $id), 200);
+        break;
 
     case "DELETE":
         if (!isset($_GET["id"])) {
@@ -255,7 +253,9 @@ switch ($method) {
         menuExecute($stmt);
         mysqli_stmt_close($stmt);
         sendResponse(true, "Menu berhasil dihapus", array("id" => $id), 200);
+        break;
 
     default:
         sendResponse(false, "Method Not Allowed", null, 405);
+        break;
 }
