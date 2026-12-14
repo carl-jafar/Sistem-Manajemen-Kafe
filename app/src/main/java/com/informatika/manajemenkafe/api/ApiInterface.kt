@@ -4,10 +4,20 @@ import com.informatika.manajemenkafe.model.ApiResponse
 import com.informatika.manajemenkafe.model.Menu
 import retrofit2.Response
 import retrofit2.http.GET
+import retrofit2.http.Query
 
 interface ApiInterface {
 
     @GET("menu.php")
     suspend fun getDaftarMenu(): Response<ApiResponse<List<Menu>>>
 
+    @GET("menu.php")
+    suspend fun searchMenu(
+        @Query("search") keyword: String
+    ): Response<ApiResponse<List<Menu>>>
+
+    @GET("menu.php")
+    suspend fun getDetailMenu(
+        @Query("id") id: String
+    ): Response<ApiResponse<Menu>>
 }
