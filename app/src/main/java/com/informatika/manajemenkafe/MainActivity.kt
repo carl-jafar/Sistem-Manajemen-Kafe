@@ -1,10 +1,13 @@
 package com.informatika.manajemenkafe
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.informatika.manajemenkafe.adapter.MenuAdapter
 import com.informatika.manajemenkafe.api.ApiConfig
 import com.informatika.manajemenkafe.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
@@ -17,76 +20,126 @@ import java.net.SocketTimeoutException
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var adapter: MenuAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnTestConnection.setOnClickListener {
-            testApiConnection()
+        setupRecyclerView()
+        setupActions()
+        loadData()
+    }
+
+    private fun setupRecyclerView() {
+        adapter = MenuAdapter { menu ->
+            val idMenu = menu.id
+            if (!idMenu.isNullOrEmpty()) {
+                showDetail(idMenu)
+            }
+        }
+        binding.rvMenu.layoutManager = LinearLayoutManager(this)
+        binding.rvMenu.adapter = adapter
+    }
+
+    private fun setupActions() {
+        binding.btnTambah.setOnClickListener {
+            Toast.makeText(
+                this,
+                "Form tambah menu dibahas di P11",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        binding.btnCari.setOnClickListener {
+            val keyword = binding.etSearch.text.toString().trim()
+            loadData(keyword.ifEmpty { null })
+        }
+
+        binding.btnReset.setOnClickListener {
+            binding.etSearch.text?.clear()
+            loadData()
         }
     }
 
-    private fun testApiConnection() {
+    private fun loadData(keyword: String? = null) {
         binding.progressBar.visibility = View.VISIBLE
-        binding.btnTestConnection.isEnabled = false
-        binding.tvConnectionStatus.apply {
-            text = "Connecting to server..."
-            setTextColor(Color.parseColor("#757575"))
-        }
+        binding.tvEmpty.visibility = View.GONE
 
         lifecycleScope.launch {
             try {
                 val response = withContext(Dispatchers.IO) {
-                    ApiConfig.getApiService().getDaftarMenu()
+                    if (keyword.isNullOrEmpty()) {
+                        ApiConfig.getApiService().getDaftarMenu()
+                    } else {
+                        ApiConfig.getApiService().searchMenu(keyword)
+                    }
                 }
 
-                val body = response.body()
-                if (response.isSuccessful && body?.status == true) {
-                    val menuList = body.data.orEmpty()
+                if (response.isSuccessful && response.body()?.status == true) {
+                    val list = response.body()?.data.orEmpty()
+                    adapter.updateData(list)
+                    binding.tvHeader.text = "Daftar Menu Kafe (${list.size})"
 
-                    val successMessage = buildString {
-                        append("Koneksi Berhasil! (HTTP ${response.code()})\n")
-                        append("Pesan: ${body.message.orEmpty()}\n")
-                        append("Jumlah Menu: ${menuList.size}")
-                    }
-
-                    binding.tvConnectionStatus.apply {
-                        text = successMessage
-                        setTextColor(Color.parseColor("#2E7D32"))
+                    if (list.isEmpty()) {
+                        binding.tvEmpty.visibility = View.VISIBLE
+                        binding.tvEmpty.text =
+                            if (keyword.isNullOrEmpty()) "Belum ada data menu"
+                            else "Tidak ditemukan untuk \"$keyword\""
+                    } else {
+                        binding.tvEmpty.visibility = View.GONE
                     }
                 } else {
-                    binding.tvConnectionStatus.apply {
-                        val errorMessage = body?.message ?: response.message()
-                        text = "Koneksi Gagal! HTTP ${response.code()} - $errorMessage"
-                        setTextColor(Color.parseColor("#C62828"))
-                    }
+                    binding.tvEmpty.visibility = View.VISIBLE
+                    binding.tvEmpty.text = "Gagal memuat (HTTP ${response.code()})"
                 }
-
             } catch (e: SocketTimeoutException) {
-                binding.tvConnectionStatus.apply {
-                    text = "Error: Timeout! Server tidak merespons tepat waktu.\n(${e.localizedMessage})"
-                    setTextColor(Color.parseColor("#C62828"))
-                }
+                binding.tvEmpty.visibility = View.VISIBLE
+                binding.tvEmpty.text = "Timeout — periksa IP & port server."
             } catch (e: IOException) {
-                binding.tvConnectionStatus.apply {
-                    text = "Error: Masalah Jaringan / Server tidak dapat dijangkau.\n(${e.localizedMessage})"
-                    setTextColor(Color.parseColor("#C62828"))
-                }
+                binding.tvEmpty.visibility = View.VISIBLE
+                binding.tvEmpty.text = "Gagal terhubung (${e.localizedMessage})"
             } catch (e: HttpException) {
-                binding.tvConnectionStatus.apply {
-                    text = "Error HTTP: ${e.code()} - ${e.message()}"
-                    setTextColor(Color.parseColor("#C62828"))
-                }
+                binding.tvEmpty.visibility = View.VISIBLE
+                binding.tvEmpty.text = "Kesalahan HTTP (${e.code()})"
             } catch (e: Exception) {
-                binding.tvConnectionStatus.apply {
-                    text = "Error Tidak Terduga: ${e.localizedMessage}"
-                    setTextColor(Color.parseColor("#C62828"))
-                }
+                binding.tvEmpty.visibility = View.VISIBLE
+                binding.tvEmpty.text = "Terjadi kesalahan (${e.localizedMessage})"
             } finally {
                 binding.progressBar.visibility = View.GONE
-                binding.btnTestConnection.isEnabled = true
+            }
+        }
+    }
+
+    private fun showDetail(id: String) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiConfig.getApiService().getDetailMenu(id)
+                }
+
+                if (response.isSuccessful && response.body()?.status == true) {
+                    val m = response.body()?.data
+                    if (m != null) {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle(m.namaProduk ?: "Detail Menu")
+                            .setMessage(
+                                "ID Menu: ${m.id ?: "-"}\n" +
+                                        "Harga: Rp ${m.harga ?: "0"}\n" +
+                                        "Kategori: ${m.namaKategori ?: "-"} (ID: ${m.kategoriId ?: "-"})\n" +
+                                        "Gambar: ${m.gambar ?: "-"}"
+                            )
+                            .setPositiveButton("Tutup", null)
+                            .show()
+                    } else {
+                        Toast.makeText(this@MainActivity, "Menu tidak ditemukan", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this@MainActivity, "Detail gagal (HTTP ${response.code()})", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Gagal memuat detail (${e.localizedMessage})", Toast.LENGTH_SHORT).show()
             }
         }
     }
