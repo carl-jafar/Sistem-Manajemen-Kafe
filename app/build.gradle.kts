@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.sistemmanajemenkafe"
+    namespace = "com.informatika.manajemenkafe"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.sistemmanajemenkafe"
+        applicationId = "com.informatika.manajemenkafe"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

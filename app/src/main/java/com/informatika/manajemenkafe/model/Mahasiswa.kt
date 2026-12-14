@@ -1,24 +1,7 @@
-package com.example.sistemmanajemenkafe.model
+package com.informatika.manajemenkafe.model
 
 import com.google.gson.annotations.SerializedName
 
-/**
- * Data Class Response Mahasiswa
- */
-data class MahasiswaResponse(
-    @SerializedName("status")
-    val status: Boolean,
-
-    @SerializedName("message")
-    val message: String,
-
-    @SerializedName("data")
-    val data: List<Mahasiswa>?
-)
-
-/**
- * Data Class Mahasiswa
- */
 data class Mahasiswa(
     @SerializedName("id")
     val id: String?,

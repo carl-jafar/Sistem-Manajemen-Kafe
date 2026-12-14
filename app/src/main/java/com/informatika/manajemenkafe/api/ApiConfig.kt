@@ -1,4 +1,4 @@
-package com.example.sistemmanajemenkafe.api
+package com.informatika.manajemenkafe.api
 
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor

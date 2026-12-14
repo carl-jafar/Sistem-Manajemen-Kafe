@@ -1,12 +1,12 @@
-package com.example.sistemmanajemenkafe
+package com.informatika.manajemenkafe
 
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.example.sistemmanajemenkafe.api.ApiConfig
-import com.example.sistemmanajemenkafe.databinding.ActivityMainBinding
+import com.informatika.manajemenkafe.api.ApiConfig
+import com.informatika.manajemenkafe.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
