@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 
 object ApiConfig {
 
-    private const val BASE_URL = "http://10.0.2.2/pdcs_2511500011/pertemuan6/api/"
+    private const val BASE_URL = "http://10.0.2.2/sistem-manajemen-kafe/api/"
 
     private val apiInterfaceInstance: ApiInterface by lazy {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
