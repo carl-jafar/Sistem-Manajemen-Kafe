@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">manajemenkafe</string>
+    <string name="status_belum_terhubung">Status: Belum terhubung</string>
+    <string name="btn_cek_koneksi">Cek Koneksi API</string>
+</resources>
