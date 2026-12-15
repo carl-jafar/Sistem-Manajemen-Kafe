@@ -72,7 +72,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupActions() {
         binding.btnTambah.setOnClickListener {
             formLauncher.launch(
-                Intent(this, TambahMenuActivity::class.java)
+                Intent(this, `TambahMenuActivity.kt`::class.java)
             )
         }
 
@@ -175,11 +175,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openEditForm(menu: Menu) {
-        val intent = Intent(this, TambahMenuActivity::class.java).apply {
-            putExtra(TambahMenuActivity.EXTRA_ID, menu.id)
-            putExtra(TambahMenuActivity.EXTRA_NAMA, menu.namaProduk)
-            putExtra(TambahMenuActivity.EXTRA_HARGA, menu.harga)
-            putExtra(TambahMenuActivity.EXTRA_KATEGORI_ID, menu.kategoriId)
+        val intent = Intent(this, `TambahMenuActivity.kt`::class.java).apply {
+            putExtra(`TambahMenuActivity.kt`.EXTRA_ID, menu.id)
+            putExtra(`TambahMenuActivity.kt`.EXTRA_NAMA, menu.namaProduk)
+            putExtra(`TambahMenuActivity.kt`.EXTRA_HARGA, menu.harga)
+            putExtra(`TambahMenuActivity.kt`.EXTRA_KATEGORI_ID, menu.kategoriId)
         }
         formLauncher.launch(intent)
     }

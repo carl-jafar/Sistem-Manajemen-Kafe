@@ -47,7 +47,7 @@
         android:hint="Kategori ID (1=General Coffee, 2=Signature, 7=Food)">
 
         <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etKategoriId"
+            android:id="@+id/etKategoriId"s
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="number"

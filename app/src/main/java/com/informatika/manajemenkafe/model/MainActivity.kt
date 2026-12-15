@@ -110,7 +110,7 @@ class TambahMenuActivity : AppCompatActivity() {
 
                 if (response.isSuccessful && response.body()?.status == true) {
                     val pesanSukses = if (isEditMode) "Menu berhasil diperbarui" else "Menu berhasil disimpan"
-                    Toast.makeText(this@TambahMenuActivity, pesanSukses, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@`TambahMenuActivity.kt`, pesanSukses, Toast.LENGTH_SHORT).show()
                     setResult(RESULT_OK)
                     finish()
                 } else {
@@ -121,19 +121,19 @@ class TambahMenuActivity : AppCompatActivity() {
                         parseErrorMessage(response)
                     }
                     Toast.makeText(
-                        this@TambahMenuActivity,
+                        this@`TambahMenuActivity.kt`,
                         "Gagal ($code): $msg",
                         Toast.LENGTH_LONG
                     ).show()
                 }
             } catch (e: SocketTimeoutException) {
-                Toast.makeText(this@TambahMenuActivity, "Timeout — periksa IP & port server", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@`TambahMenuActivity.kt`, "Timeout — periksa IP & port server", Toast.LENGTH_LONG).show()
             } catch (e: IOException) {
-                Toast.makeText(this@TambahMenuActivity, "Gagal terhubung (${e.localizedMessage})", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@`TambahMenuActivity.kt`, "Gagal terhubung (${e.localizedMessage})", Toast.LENGTH_LONG).show()
             } catch (e: HttpException) {
-                Toast.makeText(this@TambahMenuActivity, "Kesalahan HTTP (${e.code()})", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@`TambahMenuActivity.kt`, "Kesalahan HTTP (${e.code()})", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(this@TambahMenuActivity, "Terjadi kesalahan (${e.localizedMessage})", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@`TambahMenuActivity.kt`, "Terjadi kesalahan (${e.localizedMessage})", Toast.LENGTH_LONG).show()
             } finally {
                 binding.btnSimpan.isEnabled = true
                 binding.btnSimpan.text = if (isEditMode) "UPDATE" else "SIMPAN"
