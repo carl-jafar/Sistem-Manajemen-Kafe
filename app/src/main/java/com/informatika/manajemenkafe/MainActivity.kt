@@ -13,10 +13,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.informatika.manajemenkafe.adapter.MenuAdapter
 import com.informatika.manajemenkafe.api.ApiConfig
 import com.informatika.manajemenkafe.databinding.ActivityMainBinding
+import com.informatika.manajemenkafe.model.Menu
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -25,12 +28,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: MenuAdapter
 
-    // Menangkap RESULT_OK dari TambahMenuActivity agar list otomatis refresh
-    private val tambahLauncher = registerForActivityResult(
+    // Dipakai bersama oleh Tambah (POST) dan Edit (PUT) untuk auto-refresh list
+    private val formLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            loadData()
+            val currentKeyword = binding.etSearch.text.toString().trim()
+            loadData(currentKeyword.ifEmpty { null })
+        }
+    }
+
+    private fun parseErrorMessage(response: Response<*>): String {
+        return try {
+            val raw = response.errorBody()?.string()
+            if (raw.isNullOrEmpty()) return response.message()
+            JSONObject(raw).optString("message", response.message())
+        } catch (_: Exception) {
+            response.message()
         }
     }
 
@@ -57,7 +71,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupActions() {
         binding.btnTambah.setOnClickListener {
-            tambahLauncher.launch(
+            formLauncher.launch(
                 Intent(this, TambahMenuActivity::class.java)
             )
         }
@@ -140,6 +154,12 @@ class MainActivity : AppCompatActivity() {
                                         "Kategori: ${m.namaKategori ?: "-"} (ID: ${m.kategoriId ?: "-"})\n" +
                                         "Gambar: ${m.gambar ?: "-"}"
                             )
+                            .setNeutralButton("Edit") { _, _ ->
+                                openEditForm(m)
+                            }
+                            .setNegativeButton("Hapus") { _, _ ->
+                                confirmDelete(m)
+                            }
                             .setPositiveButton("Tutup", null)
                             .show()
                     } else {
@@ -150,6 +170,60 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 Toast.makeText(this@MainActivity, "Gagal memuat detail (${e.localizedMessage})", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun openEditForm(menu: Menu) {
+        val intent = Intent(this, TambahMenuActivity::class.java).apply {
+            putExtra(TambahMenuActivity.EXTRA_ID, menu.id)
+            putExtra(TambahMenuActivity.EXTRA_NAMA, menu.namaProduk)
+            putExtra(TambahMenuActivity.EXTRA_HARGA, menu.harga)
+            putExtra(TambahMenuActivity.EXTRA_KATEGORI_ID, menu.kategoriId)
+        }
+        formLauncher.launch(intent)
+    }
+
+    private fun confirmDelete(menu: Menu) {
+        val idMenu = menu.id ?: return
+        AlertDialog.Builder(this)
+            .setTitle("Hapus Menu")
+            .setMessage("Yakin ingin menghapus \"${menu.namaProduk ?: "menu ini"}\"?")
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Ya, Hapus") { _, _ ->
+                deleteMenu(idMenu)
+            }
+            .show()
+    }
+
+    private fun deleteMenu(id: String) {
+        binding.progressBar.visibility = View.VISIBLE
+
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiConfig.getApiService().deleteMenu(id)
+                }
+
+                if (response.isSuccessful && response.body()?.status == true) {
+                    Toast.makeText(this@MainActivity, "Menu berhasil dihapus", Toast.LENGTH_SHORT).show()
+                    val currentKeyword = binding.etSearch.text.toString().trim()
+                    loadData(currentKeyword.ifEmpty { null })
+                } else {
+                    val code = response.code()
+                    val msg = if (response.body() != null) {
+                        response.body()?.message ?: response.message()
+                    } else {
+                        parseErrorMessage(response)
+                    }
+                    Toast.makeText(this@MainActivity, "Gagal hapus ($code): $msg", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: IOException) {
+                Toast.makeText(this@MainActivity, "Gagal terhubung (${e.localizedMessage})", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Terjadi kesalahan (${e.localizedMessage})", Toast.LENGTH_LONG).show()
+            } finally {
+                binding.progressBar.visibility = View.GONE
             }
         }
     }
