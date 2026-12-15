@@ -1,8 +1,11 @@
 package com.informatika.manajemenkafe
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -21,6 +24,15 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: MenuAdapter
+
+    // Menangkap RESULT_OK dari TambahMenuActivity agar list otomatis refresh
+    private val tambahLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            loadData()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,11 +57,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupActions() {
         binding.btnTambah.setOnClickListener {
-            Toast.makeText(
-                this,
-                "Form tambah menu dibahas di P11",
-                Toast.LENGTH_SHORT
-            ).show()
+            tambahLauncher.launch(
+                Intent(this, TambahMenuActivity::class.java)
+            )
         }
 
         binding.btnCari.setOnClickListener {

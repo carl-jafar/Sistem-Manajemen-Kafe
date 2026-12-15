@@ -2,8 +2,11 @@ package com.informatika.manajemenkafe.api
 
 import com.informatika.manajemenkafe.model.ApiResponse
 import com.informatika.manajemenkafe.model.Menu
+import com.informatika.manajemenkafe.model.PostId
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Query
 
 interface ApiInterface {
@@ -20,4 +23,9 @@ interface ApiInterface {
     suspend fun getDetailMenu(
         @Query("id") id: String
     ): Response<ApiResponse<Menu>>
+
+    @POST("menu.php")
+    suspend fun addMenu(
+        @Body body: Map<String, String>
+    ): Response<ApiResponse<PostId>>
 }
